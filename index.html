@@ -136,7 +136,7 @@
       本アプリは日商簿記検定の学習を支援する非公式アプリであり、日本商工会議所とは関係ありません。
       問題はすべて、出題区分表の範囲に沿って作成したオリジナル問題です（本試験問題の転載ではありません）。
     </p>
-    <div class="ver">THE LEDGER ver. 0.6</div>
+    <div class="ver">THE LEDGER ver. 0.7</div>
   </section>
 
   <!-- ======== MODE SELECT ======== -->
@@ -272,6 +272,17 @@ function shuffle(a){
    3級の対応付け — 仕訳枠45%(9問)=仕訳形式、帳簿系枠20%(4問)=選択式・穴埋め（決算分野以外）、
    決算枠35%(7問)=決算分野。プールが不足する枠は残りから補充する。 */
 function mockSample(all){
+  if(save.grade === 2){
+    /* 2級（仕様書 §9.5）： 商業60%（12問）・工業40%（8問）。工業は industry 分野、それ以外は商業 */
+    var ind = shuffle(all.filter(function(q){ return q.domain === "industry"; }));
+    var com = shuffle(all.filter(function(q){ return q.domain !== "industry"; }));
+    var picked2 = com.slice(0, 12).concat(ind.slice(0, 8));
+    if(picked2.length < MOCK_SIZE){
+      var rest2 = com.slice(12).concat(ind.slice(8));
+      picked2 = picked2.concat(rest2.slice(0, MOCK_SIZE - picked2.length));
+    }
+    return shuffle(picked2.slice(0, MOCK_SIZE));
+  }
   /* 枠は重ならないように分ける： 決算枠（分野で判定）を先に切り、残りから仕訳枠・帳簿系枠を取る */
   var closing = shuffle(all.filter(function(q){ return q.domain === "closing"; }));
   var journal = shuffle(all.filter(function(q){ return q.type === "journal" && q.domain !== "closing"; }));
