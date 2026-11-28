@@ -9,8 +9,9 @@
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
 <style>
   :root{
-    --paper:#f7f1e1; --paper2:#efe5cd; --ink:#22304f; --green:#1d5c3f; --green-d:#14402c;
+    --paper:#f7f1e1; --ink:#22304f; --green:#1d5c3f; --green-d:#14402c;
     --gold:#c9a227; --brown:#4a3226; --line:#d8c9a3; --card:#fffdf6;
+    --ok:#1d5c3f; --ng:#a33327;
   }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
   html,body{margin:0; padding:0;}
@@ -41,13 +42,13 @@
   }
   .btn:active{transform:translateY(1px);}
   .btn.selected{border-color:var(--gold); background:#fdf6dd; box-shadow:0 0 0 2px var(--gold) inset;}
+  .btn:disabled{opacity:.45; cursor:default;}
   .btn .sub{display:block; font-size:12px; font-weight:400; color:#7a6c4f; margin-top:2px; white-space:normal;}
   .btn-start{
     background:var(--green); border-color:var(--green-d); color:#fff; text-align:center;
     font-size:19px; margin-top:18px;
   }
-  .btn-ghost{background:transparent; color:var(--paper); border-color:#6b5a44; text-align:left;}
-  .btn-danger{color:#a33; }
+  .btn-danger{color:#a33;}
   .fineprint{color:#b7a888; font-size:11px; line-height:1.7; margin-top:18px;}
   .ver{color:#8a7a5c; font-size:11px; text-align:right; margin-top:10px;}
 
@@ -68,6 +69,54 @@
     border:2px dashed #cbbd97; border-radius:8px; padding:26px 14px; text-align:center;
     color:#8a7a5c; font-size:14px; line-height:1.8; background:#fdfaf0; margin-bottom:12px;
   }
+
+  /* ---------- quiz ---------- */
+  .qhead{display:flex; justify-content:space-between; align-items:baseline; margin:0 2px 8px;}
+  .qhead .qcount{font-size:13px; color:#7a6c4f; font-weight:700;}
+  .qhead .qtimer{font-size:15px; color:var(--ng); font-weight:700; font-variant-numeric:tabular-nums;}
+  .qdomain{font-size:12px; color:#7a6c4f; margin:0 2px 4px;}
+  .qstem{
+    font-size:16px; line-height:1.8; background:var(--card); border:2px solid #cbbd97;
+    border-radius:8px; padding:14px; margin-bottom:14px; white-space:pre-wrap;
+  }
+  .choice-btn{white-space:normal; line-height:1.5;}
+  .choice-btn.picked{border-color:var(--gold); background:#fdf6dd; box-shadow:0 0 0 2px var(--gold) inset;}
+  .choice-btn.right{border-color:var(--ok); background:#e4f2e8;}
+  .choice-btn.wrong{border-color:var(--ng); background:#f9e7e4;}
+  .jtitle{font-size:13px; font-weight:700; color:var(--green-d); margin:12px 2px 6px;}
+  .jrow{display:flex; gap:8px; margin-bottom:8px;}
+  .jrow select{
+    flex:1 1 auto; min-width:0; font-size:16px; padding:10px; border:2px solid #cbbd97;
+    border-radius:8px; background:var(--card); color:var(--ink); font-family:inherit;
+  }
+  .jrow input, .frow input{
+    flex:0 0 128px; width:128px; font-size:16px; padding:10px; border:2px solid #cbbd97;
+    border-radius:8px; background:var(--card); color:var(--ink); font-family:inherit; text-align:right;
+  }
+  .frow{display:flex; align-items:center; gap:8px; margin-bottom:10px;}
+  .frow label{flex:1 1 auto; font-size:15px;}
+  .btn-submit{background:var(--green); border-color:var(--green-d); color:#fff; text-align:center; margin-top:14px;}
+  .feedback{
+    border-radius:8px; padding:14px; margin:14px 0 4px; line-height:1.8; font-size:14px;
+    white-space:pre-wrap; display:none;
+  }
+  .feedback.ok{display:block; background:#e4f2e8; border:2px solid var(--ok);}
+  .feedback.ng{display:block; background:#f9e7e4; border:2px solid var(--ng);}
+  .feedback .verdict{font-size:17px; font-weight:700; display:block; margin-bottom:4px;}
+  .feedback.ok .verdict{color:var(--ok);}
+  .feedback.ng .verdict{color:var(--ng);}
+  .score-big{font-size:30px; font-weight:700; color:var(--green-d); text-align:center; margin:8px 0 2px;}
+  .score-sub{text-align:center; font-size:14px; color:#6d5f45; margin-bottom:14px; line-height:1.8;}
+  .review-item{
+    background:var(--card); border:2px solid #cbbd97; border-radius:8px; padding:12px;
+    margin-bottom:10px; font-size:13px; line-height:1.8; white-space:pre-wrap;
+  }
+  .review-item .mark{font-weight:700;}
+  .review-item .mark.ok{color:var(--ok);}
+  .review-item .mark.ng{color:var(--ng);}
+  table.breakdown{width:100%; border-collapse:collapse; margin-bottom:14px; font-size:14px;}
+  table.breakdown td{border-bottom:1px solid #ddd0ab; padding:6px 4px;}
+  table.breakdown td:last-child{text-align:right; font-variant-numeric:tabular-nums;}
 </style>
 </head>
 <body>
@@ -87,7 +136,7 @@
       本アプリは日商簿記検定の学習を支援する非公式アプリであり、日本商工会議所とは関係ありません。
       問題はすべて、出題区分表の範囲に沿って作成したオリジナル問題です（本試験問題の転載ではありません）。
     </p>
-    <div class="ver">THE LEDGER ver. 0.2</div>
+    <div class="ver">THE LEDGER ver. 0.3</div>
   </section>
 
   <!-- ======== MODE SELECT ======== -->
@@ -96,11 +145,49 @@
       <h2 id="mode-grade-title">日商簿記 3級</h2>
       <p class="desc">モードを選んでください。</p>
       <button class="btn mode-btn" data-mode="study">試験対策編<span class="sub">分野ごとに学ぶ問題集</span></button>
-      <button class="btn mode-btn" data-mode="mock">模擬試験<span class="sub">本番形式の通し受験</span></button>
+      <button class="btn mode-btn" data-mode="mock">模擬試験<span class="sub">本番形式の通し受験（制限時間つき）</span></button>
       <button class="btn mode-btn" data-mode="review">間違えた問題の復習<span class="badge" id="wrong-count">0問</span><span class="sub">間違えた問題だけを解き直す</span></button>
       <button class="btn mode-btn" data-mode="practice" id="btn-practice">現場実践編<span class="sub">実務ケースで判断力を鍛える（2級のみ）</span></button>
       <button class="btn" id="btn-to-title">← 区分の変更（タイトルへ）</button>
       <button class="btn btn-danger" id="btn-reset">学習記録をリセット</button>
+    </div>
+  </section>
+
+  <!-- ======== DOMAIN SELECT (study) ======== -->
+  <section id="scr-domains" class="screen">
+    <div class="panel">
+      <h2 id="domains-title">試験対策編</h2>
+      <p class="desc">分野を選んでください。</p>
+      <div id="domain-list"></div>
+      <button class="btn" id="btn-domains-back">← モード選択へ戻る</button>
+    </div>
+  </section>
+
+  <!-- ======== QUIZ ======== -->
+  <section id="scr-quiz" class="screen">
+    <div class="panel">
+      <div class="qhead">
+        <span class="qcount" id="q-count">1 / 1</span>
+        <span class="qtimer" id="q-timer"></span>
+      </div>
+      <div class="qdomain" id="q-domain"></div>
+      <div class="qstem" id="q-stem"></div>
+      <div id="q-answer"></div>
+      <button class="btn btn-submit" id="q-submit" style="display:none;">回答する</button>
+      <div class="feedback" id="q-feedback"></div>
+      <button class="btn btn-submit" id="q-next" style="display:none;">次へ →</button>
+      <button class="btn" id="q-quit">やめる（モード選択へ）</button>
+    </div>
+  </section>
+
+  <!-- ======== RESULT ======== -->
+  <section id="scr-result" class="screen">
+    <div class="panel">
+      <h2 id="result-title">結果</h2>
+      <div class="score-big" id="result-score"></div>
+      <div class="score-sub" id="result-sub"></div>
+      <div id="result-extra"></div>
+      <button class="btn" id="btn-result-mode">← モード選択へ戻る</button>
     </div>
   </section>
 
@@ -109,7 +196,7 @@
     <div class="panel">
       <h2 id="modepage-title">試験対策編</h2>
       <p class="desc" id="modepage-desc"></p>
-      <div class="empty">問題データは準備中です。<br>次の段階で問題を追加していきます。</div>
+      <div class="empty" id="modepage-body">問題データは準備中です。<br>次の段階で問題を追加していきます。</div>
       <button class="btn" id="btn-back-mode">← モード選択へ戻る</button>
     </div>
   </section>
@@ -119,6 +206,8 @@
 <script>
 "use strict";
 var SAVE_KEY = "the-ledger-save-v1";
+var MOCK_SECONDS_PER_Q = 72;   /* 暫定： ROUTE 301 と同じ換算 */
+var MOCK_PASS_LINE = 70;       /* 暫定： 本試験の合格基準（70点）に準じた目安表示 */
 
 function defaultSave(){
   return {
@@ -145,36 +234,53 @@ function loadSave(){
 function storeSave(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(save)); }catch(e){} }
 
 var save = loadSave();
+var DATA = null;
 
 var MODE_INFO = {
-  study:    { name: "試験対策編",       desc: "分野ごとの問題集です。回答のあとに解説が出ます。" },
-  mock:     { name: "模擬試験",         desc: "本番形式の通し受験です。制限時間つきで、結果は最後にまとめて出ます。" },
-  review:   { name: "間違えた問題の復習", desc: "間違えた問題だけを集めて解き直します。正解するとリストから外れます。" },
-  practice: { name: "現場実践編",       desc: "実務の場面を題材にしたケース問題です（2級のみ）。" }
+  practice: { name: "現場実践編", desc: "実務の場面を題材にしたケース問題です（2級のみ）。" }
 };
 
+function $(id){ return document.getElementById(id); }
 function show(id){
   var screens = document.querySelectorAll(".screen");
   for(var i=0;i<screens.length;i++) screens[i].classList.remove("active");
-  document.getElementById(id).classList.add("active");
+  $(id).classList.add("active");
   window.scrollTo(0,0);
 }
+function yen(n){ return "¥" + Number(n).toLocaleString("ja-JP"); }
+function gradeKey(){ return String(save.grade); }
+function questionsOfGrade(){
+  if(!DATA) return [];
+  return DATA.questions.filter(function(q){ return q.grade === save.grade; });
+}
+function domainsOfGrade(){
+  if(!DATA) return [];
+  return DATA.domains[gradeKey()] || [];
+}
+function domainName(id){
+  var ds = domainsOfGrade();
+  for(var i=0;i<ds.length;i++) if(ds[i].id === id) return ds[i].name;
+  return id;
+}
+function shuffle(a){
+  var r = a.slice();
+  for(var i=r.length-1;i>0;i--){ var j = Math.floor(Math.random()*(i+1)); var t=r[i]; r[i]=r[j]; r[j]=t; }
+  return r;
+}
 
+/* ---------- title / mode ---------- */
 function refreshGradeButtons(){
-  var btns = document.querySelectorAll(".grade-btn");
-  for(var i=0;i<btns.length;i++){
-    var g = parseInt(btns[i].getAttribute("data-grade"), 10);
-    btns[i].classList.toggle("selected", g === save.grade);
-  }
+  document.querySelectorAll(".grade-btn").forEach(function(b){
+    var g = parseInt(b.getAttribute("data-grade"), 10);
+    b.classList.toggle("selected", g === save.grade);
+  });
 }
-
 function refreshModeScreen(){
-  document.getElementById("mode-grade-title").textContent = "日商簿記 " + save.grade + "級";
-  var wrong = (save.wrong[String(save.grade)] || []).length;
-  document.getElementById("wrong-count").textContent = wrong + "問";
-  document.getElementById("btn-practice").style.display = (save.grade === 2) ? "" : "none";
+  $("mode-grade-title").textContent = "日商簿記 " + save.grade + "級";
+  var wrong = (save.wrong[gradeKey()] || []).length;
+  $("wrong-count").textContent = wrong + "問";
+  $("btn-practice").style.display = (save.grade === 2) ? "" : "none";
 }
-
 document.querySelectorAll(".grade-btn").forEach(function(b){
   b.addEventListener("click", function(){
     save.grade = parseInt(b.getAttribute("data-grade"), 10);
@@ -182,18 +288,15 @@ document.querySelectorAll(".grade-btn").forEach(function(b){
     refreshGradeButtons();
   });
 });
-
-document.getElementById("btn-start").addEventListener("click", function(){
+$("btn-start").addEventListener("click", function(){
   refreshModeScreen();
   show("scr-mode");
 });
-
-document.getElementById("btn-to-title").addEventListener("click", function(){
+$("btn-to-title").addEventListener("click", function(){
   refreshGradeButtons();
   show("scr-title");
 });
-
-document.getElementById("btn-reset").addEventListener("click", function(){
+$("btn-reset").addEventListener("click", function(){
   if(window.confirm("学習記録（間違えた問題・進捗）をすべて消します。よろしいですか？")){
     var g = save.grade;
     save = defaultSave();
@@ -202,22 +305,411 @@ document.getElementById("btn-reset").addEventListener("click", function(){
     refreshModeScreen();
   }
 });
+$("btn-back-mode").addEventListener("click", function(){
+  refreshModeScreen();
+  show("scr-mode");
+});
+$("btn-domains-back").addEventListener("click", function(){
+  refreshModeScreen();
+  show("scr-mode");
+});
+$("btn-result-mode").addEventListener("click", function(){
+  refreshModeScreen();
+  show("scr-mode");
+});
+
+function openPlaceholder(title, desc, body){
+  $("modepage-title").textContent = title;
+  $("modepage-desc").textContent = desc || "";
+  $("modepage-body").innerHTML = body;
+  show("scr-modepage");
+}
 
 document.querySelectorAll(".mode-btn").forEach(function(b){
   b.addEventListener("click", function(){
     var mode = b.getAttribute("data-mode");
-    if(mode === "practice" && save.grade !== 2) return;
-    var info = MODE_INFO[mode];
-    document.getElementById("modepage-title").textContent = info.name + "（日商簿記 " + save.grade + "級）";
-    document.getElementById("modepage-desc").textContent = info.desc;
-    show("scr-modepage");
+    if(mode === "practice"){
+      if(save.grade !== 2) return;
+      openPlaceholder(MODE_INFO.practice.name + "（日商簿記 2級）", MODE_INFO.practice.desc,
+        "ケース問題は準備中です。<br>次の段階で追加していきます。");
+      return;
+    }
+    if(!DATA){
+      openPlaceholder("読み込み中", "", "問題データを読み込んでいます。<br>少し待ってからもう一度お試しください。");
+      return;
+    }
+    if(mode === "study"){ openDomains(); return; }
+    if(mode === "mock"){
+      var all = questionsOfGrade();
+      if(!all.length){
+        openPlaceholder("模擬試験（日商簿記 " + save.grade + "級）", "",
+          "この区分の問題データは準備中です。");
+        return;
+      }
+      startSession("mock", null, shuffle(all));
+      return;
+    }
+    if(mode === "review"){
+      var ids = save.wrong[gradeKey()] || [];
+      var qs = questionsOfGrade().filter(function(q){ return ids.indexOf(q.id) >= 0; });
+      if(!qs.length){
+        openPlaceholder("間違えた問題の復習", "",
+          "間違えた問題はありません。<br>試験対策編や模擬試験で間違えると、ここに集まります。");
+        return;
+      }
+      startSession("review", null, shuffle(qs));
+      return;
+    }
   });
 });
 
-document.getElementById("btn-back-mode").addEventListener("click", function(){
+/* ---------- study: domain select ---------- */
+function openDomains(){
+  $("domains-title").textContent = "試験対策編（日商簿記 " + save.grade + "級）";
+  var list = $("domain-list");
+  list.innerHTML = "";
+  var qs = questionsOfGrade();
+  var stats = save.stats[gradeKey()] || {};
+  domainsOfGrade().forEach(function(d){
+    var n = qs.filter(function(q){ return q.domain === d.id; }).length;
+    var btn = document.createElement("button");
+    btn.className = "btn";
+    var sub;
+    if(n === 0){ sub = "問題は準備中です"; btn.disabled = true; }
+    else{
+      var st = stats[d.id];
+      sub = n + "問" + (st ? "　ベスト " + st.best + " / " + st.total : "");
+    }
+    btn.innerHTML = "";
+    btn.appendChild(document.createTextNode(d.name));
+    var sp = document.createElement("span");
+    sp.className = "sub";
+    sp.textContent = sub;
+    btn.appendChild(sp);
+    if(n > 0){
+      btn.addEventListener("click", function(){
+        startSession("study", d.id, qs.filter(function(q){ return q.domain === d.id; }));
+      });
+    }
+    list.appendChild(btn);
+  });
+  show("scr-domains");
+}
+
+/* ---------- quiz player ---------- */
+var S = null; /* session */
+
+function startSession(mode, domain, list){
+  S = {
+    mode: mode, domain: domain, list: list, idx: 0,
+    correct: 0, records: [], answered: false,
+    timerId: null, remain: 0
+  };
+  if(mode === "mock"){
+    S.remain = list.length * MOCK_SECONDS_PER_Q;
+    S.timerId = setInterval(tickTimer, 1000);
+  }
+  renderQuestion();
+  show("scr-quiz");
+}
+function tickTimer(){
+  if(!S) return;
+  S.remain--;
+  renderTimer();
+  if(S.remain <= 0){ finishSession(true); }
+}
+function renderTimer(){
+  if(!S || S.mode !== "mock"){ $("q-timer").textContent = ""; return; }
+  var m = Math.floor(Math.max(0, S.remain) / 60);
+  var s = Math.max(0, S.remain) % 60;
+  $("q-timer").textContent = "残り " + m + ":" + (s < 10 ? "0" : "") + s;
+}
+function stopTimer(){
+  if(S && S.timerId){ clearInterval(S.timerId); S.timerId = null; }
+}
+
+function currentQ(){ return S.list[S.idx]; }
+
+function journalText(j){
+  function side(label, rows){
+    return rows.map(function(r){ return label + " " + r.account + " " + yen(r.amount); }).join("　");
+  }
+  return side("（借）", j.debit) + "\n" + side("（貸）", j.credit);
+}
+function correctText(q){
+  if(q.type === "journal") return journalText(q.journal);
+  if(q.type === "single") return q.choices[q.answer[0]];
+  if(q.type === "fill") return q.blanks.map(function(b){ return b.label + "：" + yen(b.answer); }).join("\n");
+  return "";
+}
+
+function renderQuestion(){
+  var q = currentQ();
+  S.answered = false;
+  $("q-count").textContent = (S.idx + 1) + " / " + S.list.length;
+  renderTimer();
+  var modeLabel = S.mode === "study" ? "試験対策編" : (S.mode === "review" ? "復習" : "模擬試験");
+  $("q-domain").textContent = modeLabel + "｜" + domainName(q.domain) + "｜日商簿記 " + save.grade + "級";
+  $("q-stem").textContent = q.stem;
+  var area = $("q-answer");
+  area.innerHTML = "";
+  $("q-feedback").className = "feedback";
+  $("q-feedback").innerHTML = "";
+  $("q-next").style.display = "none";
+  $("q-submit").style.display = "none";
+
+  if(q.type === "single"){
+    q.choices.forEach(function(c, i){
+      var btn = document.createElement("button");
+      btn.className = "btn choice-btn";
+      btn.textContent = c;
+      btn.addEventListener("click", function(){ answerSingle(i, btn); });
+      area.appendChild(btn);
+    });
+  }else if(q.type === "journal"){
+    area.appendChild(journalSide("debit", "借方", q.journal.debit.length, q.accounts));
+    area.appendChild(journalSide("credit", "貸方", q.journal.credit.length, q.accounts));
+    $("q-submit").style.display = "";
+    $("q-submit").onclick = function(){ answerForm(); };
+  }else if(q.type === "fill"){
+    q.blanks.forEach(function(b, i){
+      var row = document.createElement("div");
+      row.className = "frow";
+      var lab = document.createElement("label");
+      lab.textContent = b.label;
+      var inp = document.createElement("input");
+      inp.type = "number"; inp.inputMode = "numeric"; inp.min = "0";
+      inp.id = "fill-" + i; inp.placeholder = "金額（円）";
+      row.appendChild(lab); row.appendChild(inp);
+      area.appendChild(row);
+    });
+    $("q-submit").style.display = "";
+    $("q-submit").onclick = function(){ answerForm(); };
+  }
+}
+
+function journalSide(side, label, rows, accounts){
+  var wrap = document.createElement("div");
+  var t = document.createElement("div");
+  t.className = "jtitle"; t.textContent = label;
+  wrap.appendChild(t);
+  for(var r=0;r<rows;r++){
+    var row = document.createElement("div");
+    row.className = "jrow";
+    var sel = document.createElement("select");
+    sel.id = "j-" + side + "-" + r;
+    var opt0 = document.createElement("option");
+    opt0.value = ""; opt0.textContent = "勘定科目を選択";
+    sel.appendChild(opt0);
+    accounts.forEach(function(a){
+      var o = document.createElement("option");
+      o.value = a; o.textContent = a;
+      sel.appendChild(o);
+    });
+    var inp = document.createElement("input");
+    inp.type = "number"; inp.inputMode = "numeric"; inp.min = "0";
+    inp.id = "ja-" + side + "-" + r; inp.placeholder = "金額（円）";
+    row.appendChild(sel); row.appendChild(inp);
+    wrap.appendChild(row);
+  }
+  return wrap;
+}
+
+function readJournal(q){
+  function side(name, rows){
+    var out = [];
+    for(var r=0;r<rows;r++){
+      var a = $("j-" + name + "-" + r).value;
+      var v = $("ja-" + name + "-" + r).value;
+      if(!a || v === "") return null;
+      out.push({ account: a, amount: parseInt(v, 10) });
+    }
+    return out;
+  }
+  var d = side("debit", q.journal.debit.length);
+  var c = side("credit", q.journal.credit.length);
+  if(!d || !c) return null;
+  return { debit: d, credit: c };
+}
+function sameLines(a, b){
+  if(a.length !== b.length) return false;
+  var ka = a.map(function(x){ return x.account + "|" + x.amount; }).sort();
+  var kb = b.map(function(x){ return x.account + "|" + x.amount; }).sort();
+  for(var i=0;i<ka.length;i++) if(ka[i] !== kb[i]) return false;
+  return true;
+}
+
+function answerSingle(i, btn){
+  if(S.answered) return;
+  var q = currentQ();
+  var ok = (i === q.answer[0]);
+  var userText = q.choices[i];
+  if(S.mode === "mock"){
+    record(q, ok, userText);
+    advance();
+    return;
+  }
+  S.answered = true;
+  var btns = $("q-answer").querySelectorAll(".choice-btn");
+  btns.forEach(function(b, bi){
+    b.disabled = true;
+    if(bi === q.answer[0]) b.classList.add("right");
+    else if(bi === i) b.classList.add("wrong");
+    else if(bi === i) b.classList.add("picked");
+  });
+  record(q, ok, userText);
+  showFeedback(q, ok);
+}
+function answerForm(){
+  if(S.answered) return;
+  var q = currentQ();
+  var ok = false, userText = "";
+  if(q.type === "journal"){
+    var j = readJournal(q);
+    if(!j){ window.alert("すべての行に勘定科目と金額を入れてください。"); return; }
+    ok = sameLines(j.debit, q.journal.debit) && sameLines(j.credit, q.journal.credit);
+    userText = journalText(j);
+  }else if(q.type === "fill"){
+    var vals = [];
+    for(var i=0;i<q.blanks.length;i++){
+      var v = $("fill-" + i).value;
+      if(v === ""){ window.alert("すべての欄に金額を入れてください。"); return; }
+      vals.push(parseInt(v, 10));
+    }
+    ok = q.blanks.every(function(b, bi){ return vals[bi] === b.answer; });
+    userText = q.blanks.map(function(b, bi){ return b.label + "：" + yen(vals[bi]); }).join("\n");
+  }
+  if(S.mode === "mock"){
+    record(q, ok, userText);
+    advance();
+    return;
+  }
+  S.answered = true;
+  $("q-submit").style.display = "none";
+  record(q, ok, userText);
+  showFeedback(q, ok);
+}
+
+function record(q, ok, userText){
+  S.records.push({ q: q, ok: ok, userText: userText });
+  if(ok) S.correct++;
+  if(S.mode !== "mock"){
+    var list = save.wrong[gradeKey()];
+    var pos = list.indexOf(q.id);
+    if(!ok && pos < 0) list.push(q.id);
+    if(ok && pos >= 0) list.splice(pos, 1);
+    storeSave();
+  }
+}
+function showFeedback(q, ok){
+  var fb = $("q-feedback");
+  fb.className = "feedback " + (ok ? "ok" : "ng");
+  fb.innerHTML = "";
+  var v = document.createElement("span");
+  v.className = "verdict";
+  v.textContent = ok ? "正解です" : "不正解です";
+  fb.appendChild(v);
+  fb.appendChild(document.createTextNode("正解：\n" + correctText(q) + "\n\n" + q.explanation));
+  var nx = $("q-next");
+  nx.textContent = (S.idx + 1 >= S.list.length) ? "結果を見る →" : "次へ →";
+  nx.style.display = "";
+}
+$("q-next").addEventListener("click", function(){ advance(); });
+$("q-quit").addEventListener("click", function(){
+  stopTimer();
+  S = null;
   refreshModeScreen();
   show("scr-mode");
 });
+function advance(){
+  S.idx++;
+  if(S.idx >= S.list.length){ finishSession(false); return; }
+  renderQuestion();
+}
+
+function finishSession(timeout){
+  stopTimer();
+  var total = S.list.length;
+  var correct = S.correct;
+  /* mock: apply wrong-list updates at finish */
+  if(S.mode === "mock"){
+    var list = save.wrong[gradeKey()];
+    S.records.forEach(function(r){
+      var pos = list.indexOf(r.q.id);
+      if(!r.ok && pos < 0) list.push(r.q.id);
+      if(r.ok && pos >= 0) list.splice(pos, 1);
+    });
+    /* unanswered (timeout) count as wrong */
+    for(var i = S.records.length; i < total; i++){
+      var q = S.list[i];
+      if(list.indexOf(q.id) < 0) list.push(q.id);
+      S.records.push({ q: q, ok: false, userText: "（未回答）" });
+    }
+    storeSave();
+  }
+  /* study: update domain best */
+  if(S.mode === "study" && S.domain){
+    var stats = save.stats[gradeKey()];
+    var prev = stats[S.domain];
+    if(!prev || correct > prev.best) stats[S.domain] = { best: correct, total: total };
+    storeSave();
+  }
+
+  var pct = total ? Math.round(correct / total * 100) : 0;
+  $("result-score").textContent = correct + " / " + total + " 問正解";
+  var extra = $("result-extra");
+  extra.innerHTML = "";
+
+  if(S.mode === "study"){
+    $("result-title").textContent = "試験対策編｜" + domainName(S.domain);
+    $("result-sub").textContent = "正答率 " + pct + "%";
+  }else if(S.mode === "review"){
+    $("result-title").textContent = "間違えた問題の復習";
+    var remain = (save.wrong[gradeKey()] || []).length;
+    $("result-sub").textContent = "正答率 " + pct + "%　／　残りの復習問題：" + remain + "問";
+  }else if(S.mode === "mock"){
+    $("result-title").textContent = "模擬試験 結果" + (timeout ? "（時間切れ）" : "");
+    $("result-sub").textContent = "正答率 " + pct + "%　／　合格目安 " + MOCK_PASS_LINE + "% " +
+      (pct >= MOCK_PASS_LINE ? "— 目安に到達しています" : "— 目安まであと少しです") +
+      "\n※ 問題数・配分・判定は暫定の目安です";
+    /* per-domain breakdown */
+    var byDomain = {};
+    S.records.forEach(function(r){
+      if(!byDomain[r.q.domain]) byDomain[r.q.domain] = { ok: 0, n: 0 };
+      byDomain[r.q.domain].n++;
+      if(r.ok) byDomain[r.q.domain].ok++;
+    });
+    var tbl = document.createElement("table");
+    tbl.className = "breakdown";
+    Object.keys(byDomain).forEach(function(d){
+      var tr = document.createElement("tr");
+      var td1 = document.createElement("td"); td1.textContent = domainName(d);
+      var td2 = document.createElement("td"); td2.textContent = byDomain[d].ok + " / " + byDomain[d].n;
+      tr.appendChild(td1); tr.appendChild(td2);
+      tbl.appendChild(tr);
+    });
+    extra.appendChild(tbl);
+    /* review list */
+    S.records.forEach(function(r){
+      var div = document.createElement("div");
+      div.className = "review-item";
+      var mark = document.createElement("span");
+      mark.className = "mark " + (r.ok ? "ok" : "ng");
+      mark.textContent = r.ok ? "○ " : "× ";
+      div.appendChild(mark);
+      div.appendChild(document.createTextNode(r.q.stem + "\nあなたの回答：\n" + r.userText +
+        "\n正解：\n" + correctText(r.q) + "\n" + r.q.explanation));
+      extra.appendChild(div);
+    });
+  }
+  S = null;
+  show("scr-result");
+}
+
+/* ---------- data ---------- */
+fetch("data/questions.json").then(function(r){ return r.json(); }).then(function(d){
+  DATA = d;
+}).catch(function(){ DATA = null; });
 
 refreshGradeButtons();
 </script>
