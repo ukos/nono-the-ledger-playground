@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>THE LEDGER — Books That Balance</title>
+<style>
+  :root{
+    --paper:#f7f1e1; --paper2:#efe5cd; --ink:#22304f; --green:#1d5c3f; --green-d:#14402c;
+    --gold:#c9a227; --brown:#4a3226; --line:#d8c9a3; --card:#fffdf6;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0; padding:0;}
+  body{
+    background:#2a2019;
+    font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;
+    color:var(--ink);
+  }
+  #app{
+    max-width:480px; margin:0 auto; min-height:100dvh;
+    background:linear-gradient(180deg,#3a2c20 0%, #2a2019 100%);
+    padding:20px 16px 32px;
+  }
+  .screen{display:none;}
+  .screen.active{display:block;}
+
+  /* ---------- title ---------- */
+  .logo-ph{
+    background:var(--paper); border:3px solid var(--gold); border-radius:10px;
+    padding:22px 14px 18px; text-align:center; box-shadow:0 6px 18px rgba(0,0,0,.45);
+  }
+  .logo-ph svg{display:block; margin:0 auto 6px;}
+  .logo-title{
+    font-family:Georgia,"Times New Roman",serif; font-weight:700; letter-spacing:.06em;
+    font-size:40px; line-height:1.1; color:var(--green-d); margin:4px 0 0;
+    text-shadow:1px 1px 0 var(--gold);
+  }
+  .logo-sub{
+    display:inline-block; margin-top:10px; padding:4px 18px;
+    background:var(--brown); color:var(--gold); border-radius:3px;
+    font-family:Georgia,serif; font-size:15px; letter-spacing:.12em;
+  }
+  .logo-note{margin-top:10px; font-size:11px; color:#8a7a5c;}
+  .grade-label{color:var(--paper); font-size:14px; margin:22px 2px 8px; letter-spacing:.05em;}
+  .btn{
+    display:block; width:100%; min-height:56px; margin:0 0 10px; padding:14px 16px;
+    background:var(--card); color:var(--ink); border:2px solid var(--line); border-radius:8px;
+    font-size:17px; font-weight:600; text-align:left; white-space:nowrap; overflow:hidden;
+    cursor:pointer; font-family:inherit;
+  }
+  .btn:active{transform:translateY(1px);}
+  .btn.selected{border-color:var(--gold); background:#fdf6dd; box-shadow:0 0 0 2px var(--gold) inset;}
+  .btn .sub{display:block; font-size:12px; font-weight:400; color:#7a6c4f; margin-top:2px; white-space:normal;}
+  .btn-start{
+    background:var(--green); border-color:var(--green-d); color:#fff; text-align:center;
+    font-size:19px; margin-top:18px;
+  }
+  .btn-ghost{background:transparent; color:var(--paper); border-color:#6b5a44; text-align:left;}
+  .btn-danger{color:#a33; }
+  .fineprint{color:#b7a888; font-size:11px; line-height:1.7; margin-top:18px;}
+  .ver{color:#8a7a5c; font-size:11px; text-align:right; margin-top:10px;}
+
+  /* ---------- inner screens ---------- */
+  .panel{
+    background:var(--paper); border-radius:10px; padding:18px 14px 20px;
+    box-shadow:0 6px 18px rgba(0,0,0,.45);
+  }
+  .panel h2{margin:2px 2px 4px; font-size:20px; color:var(--green-d);}
+  .panel .desc{font-size:13px; color:#6d5f45; margin:0 2px 14px; line-height:1.7;}
+  .panel .btn{border-color:#cbbd97; background:var(--card);}
+  .panel .btn.selected{border-color:var(--gold);}
+  .badge{
+    float:right; background:var(--green); color:#fff; border-radius:999px;
+    font-size:12px; padding:2px 10px; margin-top:2px;
+  }
+  .empty{
+    border:2px dashed #cbbd97; border-radius:8px; padding:26px 14px; text-align:center;
+    color:#8a7a5c; font-size:14px; line-height:1.8; background:#fdfaf0; margin-bottom:12px;
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ======== TITLE ======== -->
+  <section id="scr-title" class="screen active">
+    <div class="logo-ph">
+      <svg width="150" height="86" viewBox="0 0 150 86" aria-hidden="true">
+        <!-- balance scale -->
+        <g stroke="#c9a227" stroke-width="3" fill="none" stroke-linecap="round">
+          <line x1="75" y1="6" x2="75" y2="30"/>
+          <line x1="45" y1="12" x2="105" y2="12"/>
+          <path d="M45 12 L36 26 M45 12 L54 26 M36 26 Q45 32 54 26" fill="none"/>
+          <path d="M105 12 L96 26 M105 12 L114 26 M96 26 Q105 32 114 26" fill="none"/>
+        </g>
+        <!-- open ledger -->
+        <g>
+          <path d="M20 40 Q45 32 75 42 Q105 32 130 40 L130 78 Q105 70 75 80 Q45 70 20 78 Z"
+                fill="#fffdf6" stroke="#1d5c3f" stroke-width="3"/>
+          <line x1="75" y1="42" x2="75" y2="80" stroke="#1d5c3f" stroke-width="2"/>
+          <g stroke="#b9a877" stroke-width="1.6">
+            <line x1="28" y1="50" x2="66" y2="44"/><line x1="28" y1="59" x2="66" y2="53"/>
+            <line x1="28" y1="68" x2="66" y2="62"/>
+            <line x1="84" y1="44" x2="122" y2="50"/><line x1="84" y1="53" x2="122" y2="59"/>
+            <line x1="84" y1="62" x2="122" y2="68"/>
+          </g>
+        </g>
+      </svg>
+      <div class="logo-title">THE LEDGER</div>
+      <div class="logo-sub">Books That Balance</div>
+      <div class="logo-note">ロゴ画像は準備中です（プレースホルダ表示）</div>
+    </div>
+
+    <div class="grade-label">対象試験区分を選んでください</div>
+    <button class="btn grade-btn" data-grade="3">日商簿記 3級<span class="sub">試験対策編・模擬試験・間違えた問題の復習</span></button>
+    <button class="btn grade-btn" data-grade="2">日商簿記 2級<span class="sub">フルセット（現場実践編つき）</span></button>
+
+    <button class="btn btn-start" id="btn-start">▶ はじめる</button>
+
+    <p class="fineprint">
+      本アプリは日商簿記検定の学習を支援する非公式アプリであり、日本商工会議所とは関係ありません。
+      問題はすべて、出題区分表の範囲に沿って作成したオリジナル問題です（本試験問題の転載ではありません）。
+    </p>
+    <div class="ver">THE LEDGER ver. 0.1</div>
+  </section>
+
+  <!-- ======== MODE SELECT ======== -->
+  <section id="scr-mode" class="screen">
+    <div class="panel">
+      <h2 id="mode-grade-title">日商簿記 3級</h2>
+      <p class="desc">モードを選んでください。</p>
+      <button class="btn mode-btn" data-mode="study">試験対策編<span class="sub">分野ごとに学ぶ問題集</span></button>
+      <button class="btn mode-btn" data-mode="mock">模擬試験<span class="sub">本番形式の通し受験</span></button>
+      <button class="btn mode-btn" data-mode="review">間違えた問題の復習<span class="badge" id="wrong-count">0問</span><span class="sub">間違えた問題だけを解き直す</span></button>
+      <button class="btn mode-btn" data-mode="practice" id="btn-practice">現場実践編<span class="sub">実務ケースで判断力を鍛える（2級のみ）</span></button>
+      <button class="btn" id="btn-to-title">← 区分の変更（タイトルへ）</button>
+      <button class="btn btn-danger" id="btn-reset">学習記録をリセット</button>
+    </div>
+  </section>
+
+  <!-- ======== MODE PLACEHOLDER ======== -->
+  <section id="scr-modepage" class="screen">
+    <div class="panel">
+      <h2 id="modepage-title">試験対策編</h2>
+      <p class="desc" id="modepage-desc"></p>
+      <div class="empty">問題データは準備中です。<br>次の段階で問題を追加していきます。</div>
+      <button class="btn" id="btn-back-mode">← モード選択へ戻る</button>
+    </div>
+  </section>
+
+</div>
+
+<script>
+"use strict";
+var SAVE_KEY = "the-ledger-save-v1";
+
+function defaultSave(){
+  return {
+    grade: 3,
+    wrong: { "3": [], "2": [] },
+    stats: { "3": {}, "2": {} },
+    clearedPractice: { "2": [] }
+  };
+}
+function loadSave(){
+  try{
+    var raw = localStorage.getItem(SAVE_KEY);
+    if(!raw) return defaultSave();
+    var s = JSON.parse(raw);
+    var d = defaultSave();
+    if(s.grade === 2 || s.grade === 3) d.grade = s.grade;
+    if(s.wrong){ if(Array.isArray(s.wrong["3"])) d.wrong["3"] = s.wrong["3"];
+                 if(Array.isArray(s.wrong["2"])) d.wrong["2"] = s.wrong["2"]; }
+    if(s.stats) d.stats = s.stats;
+    if(s.clearedPractice) d.clearedPractice = s.clearedPractice;
+    return d;
+  }catch(e){ return defaultSave(); }
+}
+function storeSave(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(save)); }catch(e){} }
+
+var save = loadSave();
+
+var MODE_INFO = {
+  study:    { name: "試験対策編",       desc: "分野ごとの問題集です。回答のあとに解説が出ます。" },
+  mock:     { name: "模擬試験",         desc: "本番形式の通し受験です。制限時間つきで、結果は最後にまとめて出ます。" },
+  review:   { name: "間違えた問題の復習", desc: "間違えた問題だけを集めて解き直します。正解するとリストから外れます。" },
+  practice: { name: "現場実践編",       desc: "実務の場面を題材にしたケース問題です（2級のみ）。" }
+};
+
+function show(id){
+  var screens = document.querySelectorAll(".screen");
+  for(var i=0;i<screens.length;i++) screens[i].classList.remove("active");
+  document.getElementById(id).classList.add("active");
+  window.scrollTo(0,0);
+}
+
+function refreshGradeButtons(){
+  var btns = document.querySelectorAll(".grade-btn");
+  for(var i=0;i<btns.length;i++){
+    var g = parseInt(btns[i].getAttribute("data-grade"), 10);
+    btns[i].classList.toggle("selected", g === save.grade);
+  }
+}
+
+function refreshModeScreen(){
+  document.getElementById("mode-grade-title").textContent = "日商簿記 " + save.grade + "級";
+  var wrong = (save.wrong[String(save.grade)] || []).length;
+  document.getElementById("wrong-count").textContent = wrong + "問";
+  document.getElementById("btn-practice").style.display = (save.grade === 2) ? "" : "none";
+}
+
+document.querySelectorAll(".grade-btn").forEach(function(b){
+  b.addEventListener("click", function(){
+    save.grade = parseInt(b.getAttribute("data-grade"), 10);
+    storeSave();
+    refreshGradeButtons();
+  });
+});
+
+document.getElementById("btn-start").addEventListener("click", function(){
+  refreshModeScreen();
+  show("scr-mode");
+});
+
+document.getElementById("btn-to-title").addEventListener("click", function(){
+  refreshGradeButtons();
+  show("scr-title");
+});
+
+document.getElementById("btn-reset").addEventListener("click", function(){
+  if(window.confirm("学習記録（間違えた問題・進捗）をすべて消します。よろしいですか？")){
+    var g = save.grade;
+    save = defaultSave();
+    save.grade = g;
+    storeSave();
+    refreshModeScreen();
+  }
+});
+
+document.querySelectorAll(".mode-btn").forEach(function(b){
+  b.addEventListener("click", function(){
+    var mode = b.getAttribute("data-mode");
+    if(mode === "practice" && save.grade !== 2) return;
+    var info = MODE_INFO[mode];
+    document.getElementById("modepage-title").textContent = info.name + "（日商簿記 " + save.grade + "級）";
+    document.getElementById("modepage-desc").textContent = info.desc;
+    show("scr-modepage");
+  });
+});
+
+document.getElementById("btn-back-mode").addEventListener("click", function(){
+  refreshModeScreen();
+  show("scr-mode");
+});
+
+refreshGradeButtons();
+</script>
+</body>
+</html>
