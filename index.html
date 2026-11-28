@@ -136,7 +136,7 @@
       本アプリは日商簿記検定の学習を支援する非公式アプリであり、日本商工会議所とは関係ありません。
       問題はすべて、出題区分表の範囲に沿って作成したオリジナル問題です（本試験問題の転載ではありません）。
     </p>
-    <div class="ver">THE LEDGER ver. 0.3</div>
+    <div class="ver">THE LEDGER ver. 0.4</div>
   </section>
 
   <!-- ======== MODE SELECT ======== -->
@@ -145,7 +145,7 @@
       <h2 id="mode-grade-title">日商簿記 3級</h2>
       <p class="desc">モードを選んでください。</p>
       <button class="btn mode-btn" data-mode="study">試験対策編<span class="sub">分野ごとに学ぶ問題集</span></button>
-      <button class="btn mode-btn" data-mode="mock">模擬試験<span class="sub">本番形式の通し受験（制限時間つき）</span></button>
+      <button class="btn mode-btn" data-mode="mock">模擬試験<span class="sub">本試験の配分に沿った20問の通し受験（制限時間つき）</span></button>
       <button class="btn mode-btn" data-mode="review">間違えた問題の復習<span class="badge" id="wrong-count">0問</span><span class="sub">間違えた問題だけを解き直す</span></button>
       <button class="btn mode-btn" data-mode="practice" id="btn-practice">現場実践編<span class="sub">実務ケースで判断力を鍛える（2級のみ）</span></button>
       <button class="btn" id="btn-to-title">← 区分の変更（タイトルへ）</button>
@@ -206,8 +206,9 @@
 <script>
 "use strict";
 var SAVE_KEY = "the-ledger-save-v1";
-var MOCK_SECONDS_PER_Q = 72;   /* 暫定： ROUTE 301 と同じ換算 */
-var MOCK_PASS_LINE = 70;       /* 暫定： 本試験の合格基準（70点）に準じた目安表示 */
+var MOCK_SECONDS_PER_Q = 120;  /* 設計基準（仕様書 §9.5）： 制限時間は1問2分換算 */
+var MOCK_PASS_LINE = 70;       /* 設計基準： 本試験の合格基準（70点）に準拠 */
+var MOCK_SIZE = 20;            /* 設計基準： 模擬試験は1回20問、配分は本試験の配点比 */
 
 function defaultSave(){
   return {
@@ -266,6 +267,21 @@ function shuffle(a){
   var r = a.slice();
   for(var i=r.length-1;i>0;i--){ var j = Math.floor(Math.random()*(i+1)); var t=r[i]; r[i]=r[j]; r[j]=t; }
   return r;
+}
+/* 模擬試験の抽選（仕様書 §9.5）： 20問を本試験の配点比で配分する。
+   3級の対応付け — 仕訳枠45%(9問)=仕訳形式、帳簿系枠20%(4問)=選択式・穴埋め（決算分野以外）、
+   決算枠35%(7問)=決算分野。プールが不足する枠は残りから補充する。 */
+function mockSample(all){
+  /* 枠は重ならないように分ける： 決算枠（分野で判定）を先に切り、残りから仕訳枠・帳簿系枠を取る */
+  var closing = shuffle(all.filter(function(q){ return q.domain === "closing"; }));
+  var journal = shuffle(all.filter(function(q){ return q.type === "journal" && q.domain !== "closing"; }));
+  var mid = shuffle(all.filter(function(q){ return q.type !== "journal" && q.domain !== "closing"; }));
+  var picked = journal.slice(0, 9).concat(mid.slice(0, 4)).concat(closing.slice(0, 7));
+  if(picked.length < MOCK_SIZE){
+    var rest = journal.slice(9).concat(mid.slice(4)).concat(closing.slice(7));
+    picked = picked.concat(rest.slice(0, MOCK_SIZE - picked.length));
+  }
+  return shuffle(picked.slice(0, MOCK_SIZE));
 }
 
 /* ---------- title / mode ---------- */
@@ -346,7 +362,7 @@ document.querySelectorAll(".mode-btn").forEach(function(b){
           "この区分の問題データは準備中です。");
         return;
       }
-      startSession("mock", null, shuffle(all));
+      startSession("mock", null, mockSample(all));
       return;
     }
     if(mode === "review"){
@@ -669,9 +685,8 @@ function finishSession(timeout){
     $("result-sub").textContent = "正答率 " + pct + "%　／　残りの復習問題：" + remain + "問";
   }else if(S.mode === "mock"){
     $("result-title").textContent = "模擬試験 結果" + (timeout ? "（時間切れ）" : "");
-    $("result-sub").textContent = "正答率 " + pct + "%　／　合格目安 " + MOCK_PASS_LINE + "% " +
-      (pct >= MOCK_PASS_LINE ? "— 目安に到達しています" : "— 目安まであと少しです") +
-      "\n※ 問題数・配分・判定は暫定の目安です";
+    $("result-sub").textContent = "正答率 " + pct + "%　／　合格ライン " + MOCK_PASS_LINE + "%（本試験準拠）" +
+      (pct >= MOCK_PASS_LINE ? " — 合格ラインに到達しています" : " — 合格ラインまであと少しです");
     /* per-domain breakdown */
     var byDomain = {};
     S.records.forEach(function(r){
