@@ -116,6 +116,12 @@
   .review-item .mark.ng{color:var(--ng);}
   table.breakdown{width:100%; border-collapse:collapse; margin-bottom:14px; font-size:14px;}
   table.breakdown td{border-bottom:1px solid #ddd0ab; padding:6px 4px;}
+  .premise{display:none; background:#f4ecd9; border:1px solid #ddd0ab; border-radius:8px; padding:10px 12px; font-size:13.5px; line-height:1.6; margin-bottom:10px; white-space:pre-wrap;}
+  .premise .ptitle{font-weight:700; display:block; margin-bottom:2px;}
+  .chips{display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px;}
+  .chip{border:1.5px solid #c9b98d; background:#fffdf6; color:#5a4d33; border-radius:999px; padding:5px 12px; font-size:13px; cursor:pointer;}
+  .chip.on{background:#8a6d3b; border-color:#8a6d3b; color:#fff;}
+  .tags{color:#7a6c4f; font-size:12px;}
   table.breakdown td:last-child{text-align:right; font-variant-numeric:tabular-nums;}
 </style>
 </head>
@@ -136,7 +142,7 @@
       本アプリは日商簿記検定の学習を支援する非公式アプリであり、日本商工会議所とは関係ありません。
       問題はすべて、出題区分表の範囲に沿って作成したオリジナル問題です（本試験問題の転載ではありません）。
     </p>
-    <div class="ver">THE LEDGER ver. 0.9</div>
+    <div class="ver">THE LEDGER ver. 1.0</div>
   </section>
 
   <!-- ======== MODE SELECT ======== -->
@@ -163,6 +169,17 @@
     </div>
   </section>
 
+  <!-- ======== CASES (practice, grade 2) ======== -->
+  <section id="scr-cases" class="screen">
+    <div class="panel">
+      <h2>現場実践編（日商簿記 2級）</h2>
+      <p class="desc">分野を跨いだ実務ケースです。タグで分野から絞り込めます。</p>
+      <div class="chips" id="case-chips"></div>
+      <div id="case-list"></div>
+      <button class="btn" id="btn-cases-back">← モード選択へ戻る</button>
+    </div>
+  </section>
+
   <!-- ======== QUIZ ======== -->
   <section id="scr-quiz" class="screen">
     <div class="panel">
@@ -171,6 +188,7 @@
         <span class="qtimer" id="q-timer"></span>
       </div>
       <div class="qdomain" id="q-domain"></div>
+      <div class="premise" id="q-premise"></div>
       <div class="qstem" id="q-stem"></div>
       <div id="q-answer"></div>
       <button class="btn btn-submit" id="q-submit" style="display:none;">回答する</button>
@@ -357,8 +375,11 @@ document.querySelectorAll(".mode-btn").forEach(function(b){
     var mode = b.getAttribute("data-mode");
     if(mode === "practice"){
       if(save.grade !== 2) return;
-      openPlaceholder(MODE_INFO.practice.name + "（日商簿記 2級）", MODE_INFO.practice.desc,
-        "ケース問題は準備中です。<br>次の段階で追加していきます。");
+      if(!DATA){
+        openPlaceholder("読み込み中", "", "問題データを読み込んでいます。<br>少し待ってからもう一度お試しください。");
+        return;
+      }
+      openCases();
       return;
     }
     if(!DATA){
@@ -423,14 +444,72 @@ function openDomains(){
   show("scr-domains");
 }
 
+/* ---------- practice: cross-domain cases with tags ---------- */
+var caseTagFilter = null; /* null = all */
+
+function casesOfGrade(){
+  if(!DATA || !DATA.cases) return [];
+  return DATA.cases.filter(function(c){ return c.grade === save.grade; });
+}
+function openCases(){
+  var chips = $("case-chips");
+  chips.innerHTML = "";
+  function chip(label, tag){
+    var b = document.createElement("button");
+    b.className = "chip" + (caseTagFilter === tag ? " on" : "");
+    b.textContent = label;
+    b.addEventListener("click", function(){ caseTagFilter = tag; openCases(); });
+    chips.appendChild(b);
+  }
+  chip("すべて", null);
+  domainsOfGrade().forEach(function(d){ chip(d.name, d.id); });
+  renderCaseList();
+  show("scr-cases");
+}
+function renderCaseList(){
+  var list = $("case-list");
+  list.innerHTML = "";
+  var cleared = (save.clearedPractice && save.clearedPractice[gradeKey()]) || [];
+  var shown = 0;
+  casesOfGrade().forEach(function(c){
+    if(caseTagFilter && c.tags.indexOf(caseTagFilter) < 0) return;
+    shown++;
+    var btn = document.createElement("button");
+    btn.className = "btn";
+    btn.appendChild(document.createTextNode(c.title + (cleared.indexOf(c.id) >= 0 ? "　✓クリア" : "")));
+    var sp = document.createElement("span");
+    sp.className = "sub";
+    sp.textContent = c.steps.length + "ステップ　タグ：" + c.tags.map(domainName).join("・");
+    btn.appendChild(sp);
+    btn.addEventListener("click", function(){ startCase(c); });
+    list.appendChild(btn);
+  });
+  if(!shown){
+    var div = document.createElement("div");
+    div.className = "empty";
+    div.textContent = "このタグのケースはまだありません。";
+    list.appendChild(div);
+  }
+}
+$("btn-cases-back").addEventListener("click", function(){
+  refreshModeScreen();
+  show("scr-mode");
+});
+function startCase(c){
+  startSession("case", null, c.steps, c);
+}
+
 /* ---------- quiz player ---------- */
 var S = null; /* session */
 
-function startSession(mode, domain, list){
+function startSession(mode, domain, list, caseInfo){
   S = {
     mode: mode, domain: domain, list: list, idx: 0,
     correct: 0, records: [], answered: false,
-    timerId: null, remain: 0
+    timerId: null, remain: 0,
+    caseId: caseInfo ? caseInfo.id : null,
+    caseTitle: caseInfo ? caseInfo.title : null,
+    premise: caseInfo ? caseInfo.premise : null
   };
   if(mode === "mock"){
     S.remain = list.length * MOCK_SECONDS_PER_Q;
@@ -475,8 +554,21 @@ function renderQuestion(){
   S.answered = false;
   $("q-count").textContent = (S.idx + 1) + " / " + S.list.length;
   renderTimer();
-  var modeLabel = S.mode === "study" ? "試験対策編" : (S.mode === "review" ? "復習" : "模擬試験");
+  var modeLabel = S.mode === "study" ? "試験対策編" : (S.mode === "review" ? "復習" : (S.mode === "case" ? "現場実践編" : "模擬試験"));
   $("q-domain").textContent = modeLabel + "｜" + domainName(q.domain) + "｜日商簿記 " + save.grade + "級";
+  var prem = $("q-premise");
+  if(S.mode === "case" && S.premise){
+    prem.innerHTML = "";
+    var pt = document.createElement("span");
+    pt.className = "ptitle";
+    pt.textContent = S.caseTitle;
+    prem.appendChild(pt);
+    prem.appendChild(document.createTextNode(S.premise));
+    prem.style.display = "block";
+  }else{
+    prem.style.display = "none";
+    prem.innerHTML = "";
+  }
   $("q-stem").textContent = q.stem;
   var area = $("q-answer");
   area.innerHTML = "";
@@ -620,6 +712,7 @@ function answerForm(){
 function record(q, ok, userText){
   S.records.push({ q: q, ok: ok, userText: userText });
   if(ok) S.correct++;
+  if(S.mode === "case") return; /* case steps are not part of the review pool */
   if(S.mode !== "mock"){
     var list = save.wrong[gradeKey()];
     var pos = list.indexOf(q.id);
@@ -694,6 +787,29 @@ function finishSession(timeout){
     $("result-title").textContent = "間違えた問題の復習";
     var remain = (save.wrong[gradeKey()] || []).length;
     $("result-sub").textContent = "正答率 " + pct + "%　／　残りの復習問題：" + remain + "問";
+  }else if(S.mode === "case"){
+    $("result-title").textContent = "現場実践編｜" + S.caseTitle;
+    var clearedNow = pct >= MOCK_PASS_LINE;
+    if(clearedNow && S.caseId){
+      if(!save.clearedPractice) save.clearedPractice = { "2": [] };
+      if(!save.clearedPractice[gradeKey()]) save.clearedPractice[gradeKey()] = [];
+      if(save.clearedPractice[gradeKey()].indexOf(S.caseId) < 0)
+        save.clearedPractice[gradeKey()].push(S.caseId);
+      storeSave();
+    }
+    $("result-sub").textContent = "正答率 " + pct + "%" +
+      (clearedNow ? " — クリアです（合格ライン " + MOCK_PASS_LINE + "% 以上）" : " — クリアラインは " + MOCK_PASS_LINE + "% です");
+    S.records.forEach(function(r){
+      var div = document.createElement("div");
+      div.className = "review-item";
+      var mark = document.createElement("span");
+      mark.className = "mark " + (r.ok ? "ok" : "ng");
+      mark.textContent = r.ok ? "○ " : "× ";
+      div.appendChild(mark);
+      div.appendChild(document.createTextNode(r.q.stem + "\nあなたの回答：\n" + r.userText +
+        "\n正解：\n" + correctText(r.q) + "\n" + r.q.explanation));
+      extra.appendChild(div);
+    });
   }else if(S.mode === "mock"){
     $("result-title").textContent = "模擬試験 結果" + (timeout ? "（時間切れ）" : "");
     $("result-sub").textContent = "正答率 " + pct + "%　／　合格ライン " + MOCK_PASS_LINE + "%（本試験準拠）" +
