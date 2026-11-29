@@ -154,7 +154,7 @@
       本アプリは日商簿記検定の学習を支援する非公式アプリであり、日本商工会議所とは関係ありません。
       問題はすべて、出題区分表の範囲に沿って作成したオリジナル問題です（本試験問題の転載ではありません）。
     </p>
-    <div class="ver">THE LEDGER ver. 1.1</div>
+    <div class="ver">THE LEDGER ver. 1.1.1</div>
   </section>
 
   <!-- ======== MODE SELECT ======== -->
@@ -693,11 +693,14 @@ function renderQuestion(){
   $("q-submit").style.display = "none";
 
   if(q.type === "single"){
-    q.choices.forEach(function(c, i){
+    /* 選択肢は表示ごとにシャッフルする（データ上の正解位置が先頭に偏っていても表示へ影響しない） */
+    var order = shuffle(q.choices.map(function(_, i){ return i; }));
+    order.forEach(function(di){
       var btn = document.createElement("button");
       btn.className = "btn choice-btn";
-      btn.textContent = c;
-      btn.addEventListener("click", function(){ answerSingle(i, btn); });
+      btn.textContent = q.choices[di];
+      btn.setAttribute("data-di", di);
+      btn.addEventListener("click", function(){ answerSingle(di, btn); });
       area.appendChild(btn);
     });
   }else if(q.type === "journal"){
@@ -789,11 +792,11 @@ function answerSingle(i, btn){
   }
   S.answered = true;
   var btns = $("q-answer").querySelectorAll(".choice-btn");
-  btns.forEach(function(b, bi){
+  btns.forEach(function(b){
+    var bi = parseInt(b.getAttribute("data-di"), 10);
     b.disabled = true;
     if(bi === q.answer[0]) b.classList.add("right");
     else if(bi === i) b.classList.add("wrong");
-    else if(bi === i) b.classList.add("picked");
   });
   record(q, ok, userText);
   showFeedback(q, ok);
