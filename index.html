@@ -132,17 +132,15 @@
   <section id="scr-title" class="screen active">
     <img class="logo-img" src="logo.jpg" alt="THE LEDGER — Books That Balance">
 
-    <div class="grade-label">対象試験区分を選んでください</div>
+    <div class="grade-label">対象試験区分を選んでください（選ぶとそのまま進みます）</div>
     <button class="btn grade-btn" data-grade="3">日商簿記 3級<span class="sub">試験対策編・模擬試験・間違えた問題の復習</span></button>
     <button class="btn grade-btn" data-grade="2">日商簿記 2級<span class="sub">フルセット（現場実践編つき）</span></button>
-
-    <button class="btn btn-start" id="btn-start">▶ はじめる</button>
 
     <p class="fineprint">
       本アプリは日商簿記検定の学習を支援する非公式アプリであり、日本商工会議所とは関係ありません。
       問題はすべて、出題区分表の範囲に沿って作成したオリジナル問題です（本試験問題の転載ではありません）。
     </p>
-    <div class="ver">THE LEDGER ver. 1.0</div>
+    <div class="ver">THE LEDGER ver. 1.0.1</div>
   </section>
 
   <!-- ======== MODE SELECT ======== -->
@@ -331,11 +329,9 @@ document.querySelectorAll(".grade-btn").forEach(function(b){
     save.grade = parseInt(b.getAttribute("data-grade"), 10);
     storeSave();
     refreshGradeButtons();
+    refreshModeScreen();
+    show("scr-mode");
   });
-});
-$("btn-start").addEventListener("click", function(){
-  refreshModeScreen();
-  show("scr-mode");
 });
 $("btn-to-title").addEventListener("click", function(){
   refreshGradeButtons();
