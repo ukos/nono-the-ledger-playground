@@ -123,6 +123,20 @@
   .chip.on{background:#8a6d3b; border-color:#8a6d3b; color:#fff;}
   .tags{color:#7a6c4f; font-size:12px;}
   table.breakdown td:last-child{text-align:right; font-variant-numeric:tabular-nums;}
+  .table-scroll{overflow-x:auto; margin-bottom:6px;}
+  table.qtable{border-collapse:collapse; font-size:13px; background:#fffdf6; white-space:nowrap;}
+  table.qtable caption{caption-side:top; text-align:left; font-weight:700; font-size:13.5px; padding:4px 2px; color:#5a4d33;}
+  table.qtable th, table.qtable td{border:1px solid #cbbd97; padding:5px 8px; text-align:right; font-variant-numeric:tabular-nums;}
+  table.qtable th{background:#f4ecd9; text-align:center; font-weight:600;}
+  table.qtable td:first-child, table.qtable th:first-child{text-align:left;}
+  table.qtable td.total{font-weight:700; background:#faf3df;}
+  .tbl-inp{width:92px; padding:5px 6px; font-size:14px; text-align:right; border:1.5px solid #8a6d3b; border-radius:6px; background:#fff; font-variant-numeric:tabular-nums;}
+  .diagram-wrap{background:#fff; border:1.5px solid #ddd0ab; border-radius:8px; padding:10px; margin:10px 0; overflow-x:auto; text-align:center;}
+  .diagram-wrap svg{max-width:100%; height:auto;}
+  .diagram-overlay{position:fixed; inset:0; background:rgba(255,253,246,.98); z-index:60; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:14px; overflow:auto;}
+  .diagram-overlay svg{width:96vw; height:auto; max-height:82vh;}
+  .diagram-hint{margin-top:10px; font-size:13px; color:#7a6c4f;}
+  .diagram-cap{font-size:12px; color:#7a6c4f; text-align:left; margin-bottom:4px;}
 </style>
 </head>
 <body>
@@ -140,7 +154,7 @@
       本アプリは日商簿記検定の学習を支援する非公式アプリであり、日本商工会議所とは関係ありません。
       問題はすべて、出題区分表の範囲に沿って作成したオリジナル問題です（本試験問題の転載ではありません）。
     </p>
-    <div class="ver">THE LEDGER ver. 1.0.1</div>
+    <div class="ver">THE LEDGER ver. 1.1</div>
   </section>
 
   <!-- ======== MODE SELECT ======== -->
@@ -188,6 +202,7 @@
       <div class="qdomain" id="q-domain"></div>
       <div class="premise" id="q-premise"></div>
       <div class="qstem" id="q-stem"></div>
+      <div class="diagram-wrap" id="q-diagram" style="display:none;"></div>
       <div id="q-answer"></div>
       <button class="btn btn-submit" id="q-submit" style="display:none;">回答する</button>
       <div class="feedback" id="q-feedback"></div>
@@ -219,8 +234,47 @@
 
 </div>
 
+<script src="mermaid.min.js"></script>
 <script>
 "use strict";
+if(window.mermaid){ try{ mermaid.initialize({ startOnLoad: false, theme: "neutral" }); }catch(e){} }
+function expandDiagram(wrap){
+  var svg = wrap.querySelector("svg");
+  if(!svg) return;
+  var ov = document.createElement("div");
+  ov.className = "diagram-overlay";
+  var clone = svg.cloneNode(true);
+  clone.removeAttribute("width");
+  clone.removeAttribute("height");
+  ov.appendChild(clone);
+  var hint = document.createElement("div");
+  hint.className = "diagram-hint";
+  hint.textContent = "タップで閉じる";
+  ov.appendChild(hint);
+  ov.addEventListener("click", function(){ ov.remove(); });
+  document.body.appendChild(ov);
+}
+function renderDiagram(el, src){
+  /* MERMAID 図の描画。失敗時は図を出さない（解説文だけで完結する作りにしてある） */
+  el.innerHTML = "";
+  if(!src){ el.style.display = "none"; return; }
+  if(!window.mermaid){ el.style.display = "none"; return; }
+  var cap = document.createElement("div");
+  cap.className = "diagram-cap";
+  cap.textContent = "図（タップで拡大）";
+  el.appendChild(cap);
+  var holder = document.createElement("div");
+  holder.className = "mermaid";
+  holder.textContent = src;
+  el.appendChild(holder);
+  el.style.display = "block";
+  el.style.cursor = "pointer";
+  el.onclick = function(){ expandDiagram(el); };
+  try{
+    var p = mermaid.run({ nodes: [holder] });
+    if(p && p.catch) p.catch(function(){ el.style.display = "none"; });
+  }catch(e){ el.style.display = "none"; }
+}
 var SAVE_KEY = "the-ledger-save-v1";
 var MOCK_SECONDS_PER_Q = 120;  /* 設計基準（仕様書 §9.5）： 制限時間は1問2分換算 */
 var MOCK_PASS_LINE = 70;       /* 設計基準： 本試験の合格基準（70点）に準拠 */
@@ -538,10 +592,74 @@ function journalText(j){
   }
   return side("（借）", j.debit) + "\n" + side("（貸）", j.credit);
 }
+var BLANK_LABELS = "アイウエオカキクケコサシスセソタチツテト";
+function tableBlanks(q){
+  /* 表形式： 空欄セル（{b: 正解金額}）を行順に集める */
+  var out = [];
+  (q.table.rows || []).forEach(function(row){
+    var cells = Array.isArray(row) ? row : row.cells;
+    cells.forEach(function(c){
+      if(c && typeof c === "object" && typeof c.b === "number"){
+        out.push({ answer: c.b, label: c.label || BLANK_LABELS[out.length] || ("#" + (out.length + 1)) });
+      }
+    });
+  });
+  return out;
+}
+function buildTable(q){
+  var scroll = document.createElement("div");
+  scroll.className = "table-scroll";
+  var tbl = document.createElement("table");
+  tbl.className = "qtable";
+  if(q.table.caption){
+    var cap = document.createElement("caption");
+    cap.textContent = q.table.caption;
+    tbl.appendChild(cap);
+  }
+  if(q.table.head){
+    var thead = document.createElement("thead");
+    var tr = document.createElement("tr");
+    q.table.head.forEach(function(h){
+      var th = document.createElement("th");
+      th.textContent = h;
+      tr.appendChild(th);
+    });
+    thead.appendChild(tr);
+    tbl.appendChild(thead);
+  }
+  var tbody = document.createElement("tbody");
+  var bi = 0;
+  (q.table.rows || []).forEach(function(row){
+    var cells = Array.isArray(row) ? row : row.cells;
+    var tr2 = document.createElement("tr");
+    cells.forEach(function(c){
+      var td = document.createElement("td");
+      if(row && !Array.isArray(row) && row.total) td.className = "total";
+      if(c && typeof c === "object" && typeof c.b === "number"){
+        var inp = document.createElement("input");
+        inp.type = "number"; inp.inputMode = "numeric"; inp.min = "0";
+        inp.className = "tbl-inp"; inp.id = "tbl-" + bi;
+        inp.placeholder = c.label || BLANK_LABELS[bi] || "";
+        td.appendChild(inp);
+        bi++;
+      }else if(typeof c === "number"){
+        td.textContent = c.toLocaleString("ja-JP");
+      }else{
+        td.textContent = (c === null || c === undefined) ? "" : String(c);
+      }
+      tr2.appendChild(td);
+    });
+    tbody.appendChild(tr2);
+  });
+  tbl.appendChild(tbody);
+  scroll.appendChild(tbl);
+  return scroll;
+}
 function correctText(q){
   if(q.type === "journal") return journalText(q.journal);
   if(q.type === "single") return q.choices[q.answer[0]];
   if(q.type === "fill") return q.blanks.map(function(b){ return b.label + "：" + yen(b.answer); }).join("\n");
+  if(q.type === "table") return tableBlanks(q).map(function(b){ return "（" + b.label + "）" + yen(b.answer); }).join("\n");
   return "";
 }
 
@@ -566,6 +684,7 @@ function renderQuestion(){
     prem.innerHTML = "";
   }
   $("q-stem").textContent = q.stem;
+  renderDiagram($("q-diagram"), q.diagram || null);
   var area = $("q-answer");
   area.innerHTML = "";
   $("q-feedback").className = "feedback";
@@ -598,6 +717,10 @@ function renderQuestion(){
       row.appendChild(lab); row.appendChild(inp);
       area.appendChild(row);
     });
+    $("q-submit").style.display = "";
+    $("q-submit").onclick = function(){ answerForm(); };
+  }else if(q.type === "table"){
+    area.appendChild(buildTable(q));
     $("q-submit").style.display = "";
     $("q-submit").onclick = function(){ answerForm(); };
   }
@@ -693,6 +816,16 @@ function answerForm(){
     }
     ok = q.blanks.every(function(b, bi){ return vals[bi] === b.answer; });
     userText = q.blanks.map(function(b, bi){ return b.label + "：" + yen(vals[bi]); }).join("\n");
+  }else if(q.type === "table"){
+    var tblBlanks = tableBlanks(q);
+    var tvals = [];
+    for(var ti=0; ti<tblBlanks.length; ti++){
+      var tv = $("tbl-" + ti).value;
+      if(tv === ""){ window.alert("すべての空欄に金額を入れてください。"); return; }
+      tvals.push(parseInt(tv, 10));
+    }
+    ok = tblBlanks.every(function(b, bi){ return tvals[bi] === b.answer; });
+    userText = tblBlanks.map(function(b, bi){ return "（" + b.label + "）" + yen(tvals[bi]); }).join("\n");
   }
   if(S.mode === "mock"){
     record(q, ok, userText);
@@ -726,6 +859,12 @@ function showFeedback(q, ok){
   v.textContent = ok ? "正解です" : "不正解です";
   fb.appendChild(v);
   fb.appendChild(document.createTextNode("正解：\n" + correctText(q) + "\n\n" + q.explanation));
+  if(q.expDiagram){
+    var dw = document.createElement("div");
+    dw.className = "diagram-wrap";
+    fb.appendChild(dw);
+    renderDiagram(dw, q.expDiagram);
+  }
   var nx = $("q-next");
   nx.textContent = (S.idx + 1 >= S.list.length) ? "結果を見る →" : "次へ →";
   nx.style.display = "";
